@@ -114,18 +114,34 @@ export function AdminOrderDetail({ id }: { id: string }) {
 
   const addr = order.shippingAddress
 
-  // Agrupados por categoría para que no salgan mezclados (pedido del cliente).
-  const groupedItems = order.items.reduce<Record<string, typeof order.items>>(
+  // Agrupados por marca y, dentro de cada marca, por categoría —
+  // para que no salgan mezclados (pedido del cliente).
+  const groupedByMarca = order.items.reduce<Record<string, typeof order.items>>(
     (acc, item) => {
-      const key = item.categoria || 'Sin categoría'
+      const key = item.marca || 'Sin marca'
       acc[key] = acc[key] ? [...acc[key], item] : [item]
       return acc
     },
     {},
   )
-  const sortedCategorias = Object.keys(groupedItems).sort((a, b) =>
+  const sortedMarcas = Object.keys(groupedByMarca).sort((a, b) =>
     a.localeCompare(b),
   )
+  const groupedByMarcaAndCategoria = sortedMarcas.map((marca) => {
+    const items = groupedByMarca[marca]
+    const groupedItems = items.reduce<Record<string, typeof order.items>>(
+      (acc, item) => {
+        const key = item.categoria || 'Sin categoría'
+        acc[key] = acc[key] ? [...acc[key], item] : [item]
+        return acc
+      },
+      {},
+    )
+    const sortedCategorias = Object.keys(groupedItems).sort((a, b) =>
+      a.localeCompare(b),
+    )
+    return { marca, sortedCategorias, groupedItems }
+  })
 
   return (
     <div className="space-y-6">
@@ -257,38 +273,49 @@ export function AdminOrderDetail({ id }: { id: string }) {
         <h2 className="font-heading text-base font-semibold text-foreground">
           Productos
         </h2>
-        <div className="mt-4 space-y-4">
-          {sortedCategorias.map((categoria) => (
-            <div key={categoria}>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {categoria}
-              </p>
-              <div className="mt-1 divide-y divide-border">
-                {groupedItems[categoria].map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between py-3 text-sm"
-                  >
-                    <div>
-                      <p className="font-medium text-foreground">
-                        {item.name}
-                        {item.variantName
-                          ? ` — Modelo: ${item.variantName}`
-                          : ''}
+        <div className="mt-4 space-y-6">
+          {groupedByMarcaAndCategoria.map(
+            ({ marca, sortedCategorias, groupedItems }) => (
+              <div key={marca}>
+                <p className="text-sm font-semibold text-foreground">
+                  {marca}
+                </p>
+                <div className="mt-2 space-y-4">
+                  {sortedCategorias.map((categoria) => (
+                    <div key={categoria}>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {categoria}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {item.code ? `Cód. ${item.code} · ` : ''}
-                        {item.quantity} × {formatPrice(item.unitPrice)}
-                      </p>
+                      <div className="mt-1 divide-y divide-border">
+                        {groupedItems[categoria].map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between py-3 text-sm"
+                          >
+                            <div>
+                              <p className="font-medium text-foreground">
+                                {item.name}
+                                {item.variantName
+                                  ? ` — Modelo: ${item.variantName}`
+                                  : ''}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {item.code ? `Cód. ${item.code} · ` : ''}
+                                {item.quantity} × {formatPrice(item.unitPrice)}
+                              </p>
+                            </div>
+                            <span className="font-medium">
+                              {formatPrice(item.unitPrice * item.quantity)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <span className="font-medium">
-                      {formatPrice(item.unitPrice * item.quantity)}
-                    </span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ),
+          )}
         </div>
         <div className="mt-4 space-y-1 border-t border-border pt-4">
           {order.discount && order.discount > 0 ? (

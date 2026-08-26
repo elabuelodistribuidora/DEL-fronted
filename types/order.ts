@@ -23,6 +23,7 @@ export type OrderItem = {
   code?: string | null
   name: string
   categoria?: string | null
+  marca?: string | null
   variantName?: string | null
   image?: string | null
   unitPrice: number

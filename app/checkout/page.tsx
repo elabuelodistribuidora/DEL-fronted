@@ -88,14 +88,18 @@ export default function CheckoutPage() {
   const setField = (key: keyof ShippingAddress, value: string) =>
     setAddress((a) => ({ ...a, [key]: value }))
 
-  const locationValid =
-    address.fullName &&
-    address.street &&
-    address.number &&
-    address.city &&
-    address.province &&
-    address.postalCode &&
-    address.phone
+  const REQUIRED_FIELDS: { key: keyof ShippingAddress; label: string }[] = [
+    { key: 'fullName', label: 'Nombre / Comercio' },
+    { key: 'phone', label: 'Teléfono' },
+    { key: 'street', label: 'Calle' },
+    { key: 'number', label: 'Número' },
+    { key: 'city', label: 'Ciudad' },
+    { key: 'province', label: 'Provincia' },
+    { key: 'postalCode', label: 'Código postal' },
+  ]
+  const missingFields = REQUIRED_FIELDS.filter((f) => !address[f.key]).map(
+    (f) => f.label,
+  )
 
   const steps: { id: Step; label: string; icon: React.ReactNode }[] = [
     { id: 'cart', label: 'Carrito', icon: <ShoppingCart className="size-4" /> },
@@ -104,6 +108,10 @@ export default function CheckoutPage() {
   ]
 
   const handleSubmit = async () => {
+    if (missingFields.length > 0) {
+      setError(`Completá estos datos antes de confirmar: ${missingFields.join(', ')}.`)
+      return
+    }
     setSubmitting(true)
     setError(null)
     try {
@@ -242,7 +250,7 @@ export default function CheckoutPage() {
               </p>
               <div className="form-section__grid">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Nombre / Comercio</Label>
+                  <Label htmlFor="name">Nombre / Comercio *</Label>
                   <Input
                     id="name"
                     value={address.fullName}
@@ -250,7 +258,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Teléfono</Label>
+                  <Label htmlFor="phone">Teléfono *</Label>
                   <Input
                     id="phone"
                     value={address.phone}
@@ -258,7 +266,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="street">Calle</Label>
+                  <Label htmlFor="street">Calle *</Label>
                   <Input
                     id="street"
                     value={address.street}
@@ -266,7 +274,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="number">Número</Label>
+                  <Label htmlFor="number">Número *</Label>
                   <Input
                     id="number"
                     value={address.number}
@@ -282,7 +290,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="city">Ciudad</Label>
+                  <Label htmlFor="city">Ciudad *</Label>
                   <Input
                     id="city"
                     value={address.city}
@@ -290,7 +298,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="province">Provincia</Label>
+                  <Label htmlFor="province">Provincia *</Label>
                   <Input
                     id="province"
                     value={address.province}
@@ -298,7 +306,7 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="postal">Código postal</Label>
+                  <Label htmlFor="postal">Código postal *</Label>
                   <Input
                     id="postal"
                     value={address.postalCode}
@@ -308,7 +316,6 @@ export default function CheckoutPage() {
               </div>
               <Button
                 className="mt-2 rounded-full"
-                disabled={!locationValid}
                 loading={submitting}
                 onClick={handleSubmit}
               >

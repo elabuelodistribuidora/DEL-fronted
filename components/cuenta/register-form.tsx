@@ -36,13 +36,14 @@ export function RegisterForm() {
     address.street.trim() &&
     address.city.trim() &&
     address.province.trim() &&
-    address.postalCode.trim()
+    address.postalCode.trim() &&
+    address.phone?.trim()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
     if (!addressValid) {
-      setError('Completá la ubicación (calle, ciudad, provincia y CP)')
+      setError('Completá la ubicación (calle, ciudad, provincia, CP y teléfono)')
       return
     }
     if (!isPasswordValid(password)) {

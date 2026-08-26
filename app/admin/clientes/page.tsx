@@ -128,6 +128,7 @@ export default function AdminClientesPage() {
             city: a.city ?? '',
             province: a.province ?? '',
             postalCode: a.postalCode ?? '',
+            phone: a.phone ?? '',
             lat: a.lat ?? undefined,
             lng: a.lng ?? undefined,
             placeId: a.placeId ?? undefined,
@@ -143,12 +144,13 @@ export default function AdminClientesPage() {
     address.street.trim() &&
     address.city.trim() &&
     address.province.trim() &&
-    address.postalCode.trim()
+    address.postalCode.trim() &&
+    address.phone?.trim()
 
   const save = async () => {
     setError(null)
     if (!addressValid) {
-      setError('Completá la ubicación (calle, ciudad, provincia y CP)')
+      setError('Completá la ubicación (calle, ciudad, provincia, CP y teléfono)')
       return
     }
     if (!editing) {

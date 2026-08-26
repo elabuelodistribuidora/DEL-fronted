@@ -12,6 +12,7 @@ export type AddressValue = {
   city: string
   province: string
   postalCode: string
+  phone?: string
   lat?: number
   lng?: number
   placeId?: string
@@ -25,6 +26,7 @@ export const emptyAddress: AddressValue = {
   city: '',
   province: '',
   postalCode: '',
+  phone: '',
 }
 
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
@@ -169,6 +171,15 @@ export function AddressAutocomplete({
             value={value.floor ?? ''}
             onChange={(e) => setField('floor', e.target.value)}
             placeholder="2º B"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Teléfono</Label>
+          <Input
+            value={value.phone ?? ''}
+            onChange={(e) => setField('phone', e.target.value)}
+            placeholder="11 2345-6789"
+            required
           />
         </div>
         <div className="space-y-2">

@@ -1,4 +1,4 @@
-import { api } from '@/utils/api'
+import { api, ApiError } from '@/utils/api'
 
 export type ServerCartItem = {
   id: string
@@ -53,13 +53,29 @@ export const cartService = {
 
   clear: () => api.delete<ServerCart>('/cart'),
 
-  /** Reemplaza el carrito del servidor (vacía + agrega) antes del checkout. */
-  replace: async (items: CartLineInput[]) => {
+  /**
+   * Reemplaza el carrito del servidor (vacía + agrega) antes del checkout.
+   * Si algún producto ya no existe (por ejemplo, fue discontinuado), no aborta
+   * toda la operación: lo salta y lo informa en `unavailable`, para que el
+   * carrito local pueda sacarlo y el cliente confirme el resto sin trabarse.
+   */
+  replace: async (
+    items: CartLineInput[],
+  ): Promise<{ cart: ServerCart; unavailable: string[] }> => {
     await cartService.clear()
-    let last: ServerCart | null = null
+    let cart: ServerCart = { items: [], subtotal: 0, itemCount: 0 }
+    const unavailable: string[] = []
     for (const it of items) {
-      last = await cartService.addItem(it)
+      try {
+        cart = await cartService.addItem(it)
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          unavailable.push(it.productId)
+          continue
+        }
+        throw err
+      }
     }
-    return last ?? { items: [], subtotal: 0, itemCount: 0 }
+    return { cart, unavailable }
   },
 }

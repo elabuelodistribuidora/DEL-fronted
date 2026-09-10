@@ -36,7 +36,7 @@ const emptyAddress: ShippingAddress = {
 }
 
 export default function CheckoutPage() {
-  const { items, isEmpty, total, clearCart } = useCart()
+  const { items, isEmpty, total, clearCart, removeItem } = useCart()
 
   const [step, setStep] = useState<Step>('cart')
   const [address, setAddress] = useState<ShippingAddress>(emptyAddress)
@@ -115,7 +115,7 @@ export default function CheckoutPage() {
     setSubmitting(true)
     setError(null)
     try {
-      await cartService.replace(
+      const { unavailable } = await cartService.replace(
         items.map((i) => ({
           productId: i.product.id,
           quantity: i.quantity,
@@ -123,6 +123,17 @@ export default function CheckoutPage() {
           variantImage: i.variantImage,
         })),
       )
+      if (unavailable.length > 0) {
+        const stale = items.filter((i) => unavailable.includes(i.product.id))
+        stale.forEach((i) => removeItem(i.id))
+        setError(
+          `Estos productos ya no están disponibles y se sacaron de tu carrito: ${stale
+            .map((i) => i.product.name)
+            .join(', ')}. Revisá el carrito y confirmá de nuevo.`,
+        )
+        setStep('cart')
+        return
+      }
       const { order: created } = await ordersService.checkout({
         shippingAddress: address,
         notes: notes.trim() || undefined,

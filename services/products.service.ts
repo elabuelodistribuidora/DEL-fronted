@@ -47,6 +47,7 @@ export type ImportResult = {
   applied: boolean
   totalRows: number
   created: number
+  updated: number
   deleted: number
   skipped: number
   errorCount: number

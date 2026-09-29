@@ -5,6 +5,7 @@ import { Hero } from '@/components/home/hero'
 import { Features } from '@/components/home/features'
 import { Brands } from '@/components/home/brands'
 import { FeaturedProducts } from '@/components/home/featured-products'
+import { NewProducts } from '@/components/home/new-products'
 import { CatalogosSection } from '@/components/home/catalogos-section'
 import { PaymentCta } from '@/components/home/payment-cta'
 
@@ -16,6 +17,7 @@ export default function HomePage() {
         <Hero />
         <Features />
         <Brands />
+        <NewProducts />
         <FeaturedProducts />
         <CatalogosSection />
         <PaymentCta />

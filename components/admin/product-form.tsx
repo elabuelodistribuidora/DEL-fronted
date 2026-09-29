@@ -25,6 +25,7 @@ type FormState = {
   inStock: boolean
   hidden: boolean
   featured: boolean
+  isNew: boolean
   onSale: boolean
   salePrice: string
   exclusive: boolean
@@ -46,6 +47,7 @@ const empty: FormState = {
   inStock: true,
   hidden: false,
   featured: false,
+  isNew: false,
   onSale: false,
   salePrice: '',
   exclusive: false,
@@ -89,6 +91,7 @@ export function ProductForm({ id }: { id: string }) {
             inStock: Boolean(p.inStock),
             hidden: Boolean(p.hidden),
             featured: Boolean(p.featured),
+            isNew: Boolean(p.isNew),
             onSale: Boolean(p.onSale),
             salePrice: p.salePrice != null ? String(p.salePrice) : '',
             exclusive: Boolean(p.exclusive),
@@ -179,6 +182,7 @@ export function ProductForm({ id }: { id: string }) {
       inStock: form.inStock,
       hidden: form.hidden,
       featured: form.featured,
+      isNew: form.isNew,
       onSale: form.onSale,
       salePrice:
         form.onSale && form.salePrice ? Number(form.salePrice) : undefined,
@@ -498,6 +502,16 @@ export function ProductForm({ id }: { id: string }) {
             />
             <Label htmlFor="featured" className="cursor-pointer font-normal">
               Destacado (aparece en la home)
+            </Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="isNew"
+              checked={form.isNew}
+              onCheckedChange={(v) => set('isNew', Boolean(v))}
+            />
+            <Label htmlFor="isNew" className="cursor-pointer font-normal">
+              Novedad (aparece en "Novedades" de la home)
             </Label>
           </div>
           <div className="flex items-center gap-2">

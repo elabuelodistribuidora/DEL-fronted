@@ -52,6 +52,7 @@ export type Product = {
   imagesUrls?: (string | null)[]
   tags?: string[]
   featured?: boolean
+  isNew?: boolean
   onSale?: boolean
   salePrice?: number | null
   exclusive?: boolean
@@ -75,6 +76,7 @@ export type ProductFilters = {
   categoriaIds?: string[] // ids de categoría (filtro múltiple, ej. por marca) — reemplaza a `categoria`
   marca?: string // slug de marca
   featured?: boolean
+  isNew?: boolean
   onSale?: boolean
   inStock?: boolean
   minPrice?: number

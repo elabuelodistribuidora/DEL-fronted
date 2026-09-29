@@ -204,7 +204,7 @@ export default function AdminClientesPage() {
   const reject = async (id: string, name: string) => {
     if (
       !window.confirm(
-        `¿Rechazar a "${name}"? Va a quedar inactivo y no va a poder iniciar sesión.`,
+        `¿Rechazar a "${name}"? Va a quedar inactivo y no va a poder iniciar sesión. Si hace falta, lo podés aprobar más adelante desde el filtro "Rechazados".`,
       )
     )
       return
@@ -456,23 +456,24 @@ export default function AdminClientesPage() {
                     </td>
                     <td>
                       <div className="flex flex-wrap items-center gap-3">
+                        {/* Un rechazado no se borra: se puede aprobar más adelante. */}
+                        {(status === 'pending' || status === 'rejected') && (
+                          <button
+                            onClick={() => approve(u.id)}
+                            disabled={actioningId === u.id}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-green-700 hover:underline disabled:opacity-50"
+                          >
+                            <Check className="size-3" /> Aprobar
+                          </button>
+                        )}
                         {status === 'pending' && (
-                          <>
-                            <button
-                              onClick={() => approve(u.id)}
-                              disabled={actioningId === u.id}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-green-700 hover:underline disabled:opacity-50"
-                            >
-                              <Check className="size-3" /> Aprobar
-                            </button>
-                            <button
-                              onClick={() => reject(u.id, u.name)}
-                              disabled={actioningId === u.id}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-destructive hover:underline disabled:opacity-50"
-                            >
-                              <Ban className="size-3" /> Rechazar
-                            </button>
-                          </>
+                          <button
+                            onClick={() => reject(u.id, u.name)}
+                            disabled={actioningId === u.id}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-destructive hover:underline disabled:opacity-50"
+                          >
+                            <Ban className="size-3" /> Rechazar
+                          </button>
                         )}
                         <button
                           onClick={() => openEdit(u)}

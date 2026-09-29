@@ -31,6 +31,7 @@ export type ProductInput = {
   images?: string[]
   tags?: string[]
   featured?: boolean
+  isNew?: boolean
   onSale?: boolean
   salePrice?: number
   exclusive?: boolean

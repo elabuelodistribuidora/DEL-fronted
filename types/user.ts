@@ -3,7 +3,8 @@ export type UserRole = 'customer' | 'admin'
 /**
  * pending: se registró solo, esperando aprobación (puede loguear, no ve
  * precios/catálogos/PDF). approved: alta por el admin, o ya aprobado.
- * rejected: el admin lo rechazó (además queda inactivo).
+ * rejected: el admin lo rechazó (además queda inactivo). No se borra: se
+ * puede aprobar más adelante (aprobar lo reactiva).
  */
 export type ClientStatus = 'pending' | 'approved' | 'rejected'
 

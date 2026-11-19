@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import { cartService } from '@/services/cart.service'
 import { ordersService } from '@/services/orders.service'
 import { usersService } from '@/services/users.service'
 import { formatPrice } from '@/utils/formatters'
+import { withNetworkRetry } from '@/utils/api'
 import type { Order, ShippingAddress } from '@/types/order'
 
 type Step = 'cart' | 'location' | 'done'
@@ -35,6 +36,13 @@ const emptyAddress: ShippingAddress = {
   phone: '',
 }
 
+function newRequestId() {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
 export default function CheckoutPage() {
   const { items, isEmpty, total, clearCart, removeItem } = useCart()
 
@@ -44,6 +52,10 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null)
   const [order, setOrder] = useState<Order | null>(null)
   const [notes, setNotes] = useState('')
+  // Id de este intento de compra. Se mantiene entre reintentos (si se corta la
+  // conexión, el back devuelve la orden ya creada en vez de duplicarla) y se
+  // renueva solo cuando la orden se crea.
+  const requestIdRef = useRef<string | null>(null)
 
   // Prefill con la ubicación guardada del cliente
   useEffect(() => {
@@ -109,19 +121,22 @@ export default function CheckoutPage() {
 
   const handleSubmit = async () => {
     if (missingFields.length > 0) {
-      setError(`Completá estos datos antes de confirmar: ${missingFields.join(', ')}.`)
+      setError(
+        `Completá estos datos antes de confirmar: ${missingFields.join(', ')}.`,
+      )
       return
     }
     setSubmitting(true)
     setError(null)
     try {
-      const { unavailable } = await cartService.replace(
-        items.map((i) => ({
-          productId: i.product.id,
-          quantity: i.quantity,
-          variantName: i.variantName,
-          variantImage: i.variantImage,
-        })),
+      const lines = items.map((i) => ({
+        productId: i.product.id,
+        quantity: i.quantity,
+        variantName: i.variantName,
+        variantImage: i.variantImage,
+      }))
+      const { unavailable } = await withNetworkRetry(() =>
+        cartService.replace(lines),
       )
       if (unavailable.length > 0) {
         const stale = items.filter((i) => unavailable.includes(i.product.id))
@@ -134,10 +149,16 @@ export default function CheckoutPage() {
         setStep('cart')
         return
       }
-      const { order: created } = await ordersService.checkout({
-        shippingAddress: address,
-        notes: notes.trim() || undefined,
-      })
+      requestIdRef.current ??= newRequestId()
+      const requestId = requestIdRef.current
+      const { order: created } = await withNetworkRetry(() =>
+        ordersService.checkout({
+          shippingAddress: address,
+          notes: notes.trim() || undefined,
+          requestId,
+        }),
+      )
+      requestIdRef.current = null
       clearCart()
       setOrder(created)
       setStep('done')

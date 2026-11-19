@@ -11,6 +11,9 @@ type RequestOptions = {
   revalidate?: number
 }
 
+const NETWORK_ERROR_MESSAGE =
+  'No pudimos conectarnos con el servidor. Revisá tu conexión a internet e intentá de nuevo.'
+
 class ApiError extends Error {
   constructor(
     public status: number,
@@ -37,19 +40,25 @@ async function request<T>(
   // Si no se pasa token explícito, se toma el de la sesión actual.
   const authToken = token ?? getAuthToken()
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      ...headers,
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    ...(cache ? { cache } : {}),
-    ...(revalidate !== undefined
-      ? { next: { revalidate } }
-      : {}),
-  })
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...headers,
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      ...(cache ? { cache } : {}),
+      ...(revalidate !== undefined ? { next: { revalidate } } : {}),
+    })
+  } catch {
+    // fetch solo falla así si no hubo respuesta (corte de conexión, wifi
+    // inestable, etc.). El navegador lo informa como "Failed to fetch", que no
+    // le dice nada al cliente; status 0 = error de red, para poder reintentar.
+    throw new ApiError(0, NETWORK_ERROR_MESSAGE)
+  }
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ message: res.statusText }))
@@ -75,17 +84,48 @@ export const api = {
   get: <T>(path: string, opts?: Omit<RequestOptions, 'method' | 'body'>) =>
     request<T>(path, { ...opts, method: 'GET' }),
 
-  post: <T>(path: string, body: unknown, opts?: Omit<RequestOptions, 'method'>) =>
-    request<T>(path, { ...opts, method: 'POST', body }),
+  post: <T>(
+    path: string,
+    body: unknown,
+    opts?: Omit<RequestOptions, 'method'>,
+  ) => request<T>(path, { ...opts, method: 'POST', body }),
 
-  put: <T>(path: string, body: unknown, opts?: Omit<RequestOptions, 'method'>) =>
-    request<T>(path, { ...opts, method: 'PUT', body }),
+  put: <T>(
+    path: string,
+    body: unknown,
+    opts?: Omit<RequestOptions, 'method'>,
+  ) => request<T>(path, { ...opts, method: 'PUT', body }),
 
-  patch: <T>(path: string, body: unknown, opts?: Omit<RequestOptions, 'method'>) =>
-    request<T>(path, { ...opts, method: 'PATCH', body }),
+  patch: <T>(
+    path: string,
+    body: unknown,
+    opts?: Omit<RequestOptions, 'method'>,
+  ) => request<T>(path, { ...opts, method: 'PATCH', body }),
 
   delete: <T>(path: string, opts?: Omit<RequestOptions, 'method' | 'body'>) =>
     request<T>(path, { ...opts, method: 'DELETE' }),
+}
+
+/** true si el error fue un corte de conexión (no llegó respuesta del servidor). */
+export const isNetworkError = (err: unknown) =>
+  err instanceof ApiError && err.status === 0
+
+/**
+ * Reintenta `fn` solo ante errores de red, con espera creciente (1s, 2s...).
+ * Usar únicamente con operaciones que se pueden repetir sin efectos dobles.
+ */
+export async function withNetworkRetry<T>(
+  fn: () => Promise<T>,
+  attempts = 3,
+): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn()
+    } catch (err) {
+      if (!isNetworkError(err) || i >= attempts) throw err
+      await new Promise((r) => setTimeout(r, 1000 * i))
+    }
+  }
 }
 
 export { ApiError }

@@ -8,6 +8,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
 export type CheckoutPayload = {
   shippingAddress: ShippingAddress
   notes?: string
+  /** Id del intento de compra: si se reintenta, el back no duplica la orden. */
+  requestId?: string
 }
 
 export type CheckoutResponse = {

@@ -13,9 +13,19 @@ export function OffersGrid() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    productsService
-      .list({ onSale: true, limit: 60 })
-      .then((res) => setProducts(res.data))
+    // Trae todas las páginas: sin tope, para que no queden ofertas afuera.
+    async function loadAll() {
+      const limit = 100 // máximo que acepta el backend por página
+      const first = await productsService.list({ onSale: true, limit, page: 1 })
+      const rest = await Promise.all(
+        Array.from({ length: first.meta.totalPages - 1 }, (_, i) =>
+          productsService.list({ onSale: true, limit, page: i + 2 }),
+        ),
+      )
+      return [first, ...rest].flatMap((res) => res.data)
+    }
+    loadAll()
+      .then(setProducts)
       .catch(() => setProducts([]))
       .finally(() => setLoading(false))
   }, [])
